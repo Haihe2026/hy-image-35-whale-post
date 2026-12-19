@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whale Pass · Teruns</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101f27;color:#fff0d0;font:15px system-ui,sans-serif}main{max-width:1150px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 325px;align-items:center;gap:4vw;padding:4vh 3vw;min-height:100svh}canvas{display:block;width:100%;max-height:91vh;object-fit:contain;filter:drop-shadow(0 10px 25px #040d1566)}h1{font:normal 44px/1 Georgia;margin:12px 0 16px}small{letter-spacing:.11em;font-size:11px;color:#a3cec7}p{line-height:1.52;color:#d3e0db}section{min-width:0}nav{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;font-size:14px;cursor:pointer;border:1px solid #80a29e88;color:inherit;background:#203741;border-radius:7px;padding:11px 13px;min-height:43px}button:hover,button:focus-visible{border-color:#fff1cd}#play,.hot{background:#ffbc79;color:#122532;font-weight:bold}input{width:100%;accent-color:#ffbd73;margin:8px 0 14px}a{color:#ffcc92}footer{font-size:13px;color:#adc7c5;line-height:1.5;margin-top:17px}output{font:13px monospace}aside{margin:18px 0 7px;display:flex;justify-content:space-between} @media(max-width:820px){main{display:block;padding:12px;max-width:600px}canvas{max-height:57svh}h1{font-size:30px;margin:6px 0}small{display:block;margin-top:12px}p{font-size:14px;margin:8px 0}button{font-size:13px;padding:9px}aside{margin:9px 0 0}}
+</style>
+<main><canvas width="1080" height="1080" aria-label="A humpback whale dives off a lighthouse at dusk and returns in moonlight."></canvas>
+<section><small>TERUNS &nbsp; / &nbsp; HY IMAGE 3.5</small><h1>Whale Pass</h1>
+<p>A day in one breath. Choose a light to collect a print, or save just the whale on transparent film.</p><nav id="marks"></nav>
+<aside><output id="tc"></output><output id="phase"></output></aside>
+<input id="time" aria-label="Time in seconds" type="range" min="0" max="8" step="0.001" value="0">
+<nav><button id="play">Pause</button><button id="save">Save still</button><button id="alpha" class="hot">Whale PNG · α</button><label style="display:flex;align-items:center;gap:6px"><input style="width:auto;margin:auto" type="checkbox" id="lock">Hold pose</label></nav>
+<footer>Original browser illustration · No model call<br>For sound, play demo.mp4. Compare two saved prints in<br><a href="https://teruns.com/before-after-studio?utm_source=github&amp;utm_medium=hy_whale&amp;utm_campaign=before-after-studio&amp;utm_content=before-after-studio" target="_blank" rel="noopener noreferrer">Teruns Before &amp; After Studio ↗</a></footer></section></main>
+<script>
+'use strict'
+const $=x=>document.querySelector(x),canvas=$('canvas'),W=canvas.width,H=canvas.height,D=8,ctx=canvas.getContext('2d')
+let g=ctx,seed=23
+const {sin,cos,sqrt,abs,pow,PI,exp}=Math,TAU=2*PI,clamp=x=>Math.min(1,Math.max(0,x)),mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,t)=>(t=clamp((t-a)/(b-a)),t*t*(3-2*t)),rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+function at(x,y,r,fn,s=1,h=s){g.save();g.translate(x,y);g.rotate(r);g.scale(s,h);fn();g.restore()}
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function oval(x,y,w,h,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,r,0,TAU);g.fill()}
+function path(p,c,w=0){let q=typeof p==='string'?new Path2D(p):p;g.lineCap='round';g.lineJoin='round';if(w){g.lineWidth=w;g.strokeStyle=c;g.stroke(q)}else{g.fillStyle=c;g.fill(q)}}
+function clip(p,fn){g.save();g.clip(new Path2D(p));fn();g.restore()}
+function grad(a,b,...cols){let u=g.createLinearGradient(0,a,0,b);cols.forEach((c,i)=>u.addColorStop(i/(cols.length-1),c));return u}
+function glow(x,y,r,c){let u=g.createRadialGradient(x,y,0,x,y,r);u.addColorStop(0,c);u.addColorStop(1,c.slice(0,7)+'00');oval(x,y,r,r,u)}
+function layer(w,h,fn){let c=document.createElement('canvas'),old=g;c.width=w;c.height=h;g=c.getContext('2d');g.save();fn();g.restore();g=old;return c}
+function line(x,y,a,b,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()}
+function shadow(n,x=2,y=6,c='#05152663'){g.shadowColor=c;g.shadowBlur=n;g.shadowOffsetX=x;g.shadowOffsetY=y}
+const paper=layer(W,H,()=>{
+ const img=g.createImageData(W,H)
+ for(let i=0;i<img.data.length;i+=4){const a=rand(),v=a<.5?12:255;img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=Math.floor(5+26*rand())}
+ g.putImageData(img,0,0)
+ for(let i=0;i<23000;i++){const x=rand()*W,y=rand()*H;line(x,y,x+rand()*18,y+4*rand()-2,i%2?'#fff2d01e':'#041d3110',.3+rand())}
+})
+function draw(t){seed=907;g.save();scene(t);g.restore();g.save();g.globalAlpha=0.94;g.drawImage(paper,0,0);g.restore()}
+const ink='#102f46',milk='#fff0c4'
+const body='M-324 22C-253 30 -202 -40 -111 -76Q-121 -91 -136 -107Q-88 -110 -64 -89C113 -145 330 -104 375 -44C405 -5 344 63 221 97C40 144 -90 74 -176 57Q-265 45 -324 51Z'
+const whale=layer(946,540,()=>{
+ g.translate(482,220)
+ path('M113 9Q27 122 -125 168Q-164 180 -136 155L11 10Z','#22445a')
+ path(body,grad(-113,110,'#255066','#13354b','#091f36','#124855'))
+ clip(body,()=>{
+  for(let i=0;i<48;i++){
+   let y=i*3-124
+   path('M-270 '+(y+90)+' Q20 '+(y-60)+' 397 '+(y+31),i%3?'#89b4af35':'#b5efc83c',.9)
+  }
+  const belly='M-261 51Q-155 22 -35 38Q197 53 386 -38L395 162H-238Z'
+  path(belly,grad(0,125,'#faf2c9','#a7d1c2','#447d83'))
+  clip(belly,()=>{
+   for(let j=0;j<27;j++){
+    const k=j*7
+    path('M'+(433-k*.2)+' '+(-49+k*.24)+' C'+(313-k*.5)+' '+(12+k*.37)+' '+(120-k)+' '+(31+k*.45)+' '+(-224-k*1.45)+' '+(24+k*.28),'#143f54b5',1.7)
+   }
+  })
+  path('M-229 45Q-136 16 -23 37Q190 54 385 -38',ink,6)
+  path('M148 31Q266 18 370 -37',milk,2)
+  for(let i=0;i<670;i++){
+   const x=rand()*690-292,y=rand()*63-113+.00073*(x-112)**2
+   oval(x,y,.4+rand()*4,.5+rand()*1.7,i%11?'#79b6b37c':milk,-.16)
+  }
+  for(let i=0;i<38;i++){
+   let x=rand()*138+226,y=-64+rand()*33
+   oval(x,y,3+rand()*2,2,'#0a263e');oval(x-1,y-2,3,1.3,'#f3cc84')
+  }
+ })
+ path(body,ink,3.4)
+ path('M-101 -80Q145 -163 339 -68','#fff0bf',3)
+ oval(207,4,19,10,'#729ca1',-.1);oval(209,3,14,9,ink)
+ oval(211,3,6,6,'#ed9c46');oval(212,2,3,4,ink);oval(215,0,1.9,1.9,'#ffffff')
+ path('M181 -5Q202 -21 229 -10','#98b7ad',2)
+ path('M169 8Q179 12 190 12M172 15L181 16','#6fa6ae',2)
+ for(let i=0;i<7;i++)oval(142+7*i,-98+sin(i)*3,3,2,milk)
+})
+function mammal(t){
+ const v=sin(t*2.35)
+ at(-300,37,.27*v,()=>{
+  let p='M27 -12Q-21 -35 -51 -90Q-80 -135 -151 -149Q-138 -123 -134 -101Q-119 -35 -48 -9Q-116 -6 -153 78Q-76 85 -33 44Q-9 17 27 12Z'
+  path(p,'#13364d');clip(p,()=>{for(let i=0;i<20;i++){
+   path('M10 0 Q-92 '+(-18+i*4)+' -160 '+(56+2*i),'#83babb66',1.4)
+   path('M4 -7 Q-122 '+(-27-i*4)+' -169 '+(-170+i*2),'#85bab733',1.4)
+  }})
+  path('M8 -13Q-20 -32 -52 -90Q-80 -135 -150 -149','#fbda90',3)
+  path('M-149 77Q-68 84 -32 42Q-10 14 12 14','#79bfb6',4)
+ })
+ g.drawImage(whale,-482,-220)
+ at(110,39,-.29+.23*sin(t*1.7),()=>{
+  let p='M-31 -42C-94 -39 -183 149 -254 193Q-273 210 -218 204Q-106 191 -23 101C-3 80 22 35 14 11'
+  path(p,grad(-25,210,'#0d2b44','#125368','#377d88'))
+  clip(p,()=>{for(let i=0;i<24;i++)path('M'+(-12-i*3)+' -5 Q'+(-31-i*6)+' 134 -263 '+(212-i),'#86c0b954',1.1)})
+  path('M-254 194Q-254 217 -183 197Q-29 148 12 34','#f6e9bf',4)
+  for(let i=0;i<15;i++){let u=i/15;oval(-229+214*u,201-18*u-95*u*u,5,2.5,'#fff2ba',-u)}
+ })
+}
+function asset(t){return layer(1080,760,()=>at(566,342,-.2,()=>mammal(t),1.09))}
+const locked=()=>$('#lock').checked
+$('#lock').onchange=()=>{toggle(false);seek(t)}
+$('#alpha').onclick=()=>{toggle(false);download(asset(locked()?0:t),'whale-cutout')}
+function scene(t){
+ const warm=ease(.2,3.9,t),dark=ease(3.9,7.3,t),a=warm-dark
+ const color=(p,q,r)=>{const ch=i=>Math.round(parseInt(p.slice(i,i+2),16)*(1-warm)+parseInt(q.slice(i,i+2),16)*a+parseInt(r.slice(i,i+2),16)*dark);return 'rgb('+[0,2,4].map(ch).join(',')+')'}
+ const sky=color('68b4bb','cb5260','08233e'),low=color('fae4ad','ffbf70','427894'),sea=color('026172','71375b','0d4166'),glint=color('ffedbf','ffd085','91edde')
+ rect(0,0,W,H,grad(5,750,sky,low,milk))
+ for(let i=0;i<285;i++){let x=rand()*W,y=rand()*608;oval(x,y,1+rand()*1.5,1,dark>.1?'rgba(255,245,194,'+dark*(.68+.32*sin(i+t*3))+')':'#fff3d02b')}
+ const sx=714+88*sin(.65*t),sy=292+352*warm-417*dark,sr=153-43*dark
+ glow(sx,sy,sr*1.7,'#ffdf956b');oval(sx,sy,sr,sr,color('ef5640','fff6a7','fef6ce'))
+ for(let i=0;i<7;i++){g.beginPath();g.arc(sx,sy,sr+7+7*i,0,TAU);g.strokeStyle='#ffedbd88';g.lineWidth=i?1:3;g.stroke()}
+ for(let i=0;i<195;i++){
+  const y=rand()*480+104,x=rand()*1350-140+t*4
+  oval(x,y,rand()*136,.4+rand()*1.4,i%4?'#fffbec4f':'#10283317')
+ }
+ for(let i=0;i<8;i++){
+  let x=rand()*1180-165+t*(2+i),y=197+rand()*335
+  g.save();g.globalAlpha=.62-.42*dark
+  const c=i%2?'#ffeec1':'#fff6d5'
+  for(let j=0;j<28;j++){let k=rand();oval(x+k*230,y,8+rand()*31,2+sin(PI*k)*rand()*24,c)}
+  rect(x-42,y,321,4,c);rect(x+56,y+10,101,2,c);g.restore()
+ }
+ for(let i=0;i<3;i++){
+  const mountain=new Path2D('M0 760')
+  for(let x=0;x<1090;x+=4){const y=595+43*i+54*sin(.006*x+i)+14*cos(.027*x-i)+rand()*7;mountain.lineTo(x,y)}
+  mountain.lineTo(W,800);mountain.closePath();g.save();g.globalAlpha=.34+i*.22;path(mountain,sea);g.restore()
+ }
+ // Headland and signal light
+ at(888,640,0,()=>{
+  path('M-164 80L-81 19 -62 17 -42 -6 12 -17 90 2 97 -24 210 -51 220 92Z',ink)
+  for(let i=0;i<56;i++){let x=rand()*200-68,y=rand()*44+21;line(x,y,x+16,y-10,'#c8edc64a',2)}
+  path('M-36 2L-19 -121H17L32 0Z','#f7dca4')
+  for(let i=0;i<3;i++)path('M-'+(19+i*6)+' '+(-116+i*41)+'h'+(38+11*i)+'l3 19h-'+(44+11*i)+'Z','#cc4435')
+  path('M7 -116H18L33 0H6Z','#142e4e70')
+  g.save();g.globalAlpha=.15+a*.22+dark*.28
+  const reach=520*cos(t*2.21+.65)
+  path('M0 -140 L'+reach+' '+(-138-abs(reach)*.102)+'v'+abs(reach)*.204+'Z','#fff7bd')
+  g.restore()
+  rect(-28,-125,54,8,ink);rect(-16,-149,32,24,ink);rect(-11,-146,21,17,'#ffea88')
+  path('M-24 -149L0 -170 23 -149Z',ink);line(0,-181,0,-164,ink,3)
+  for(let i=0;i<3;i++)rect(-9,-90+i*38,7,12,ink)
+  glow(0,-138,20+34*(.5+.5*sin(4*t)),'#fff4a7e8')
+  for(let i=0;i<12;i++){
+   let x=78+rand()*151,y=-4-rand()*33,h=34+rand()*56
+   path('M'+x+' '+(y-h)+'l-14 '+h+'h28Z',ink)
+  }
+ })
+ rect(0,695,W,400,grad(695,1000,sea,ink))
+ for(let j=0;j<450;j++){let x=rand()*W,y=696+rand()*190
+  oval(x+sin(t*4+j)*12,y,4+22*rand(),.6+rand(),abs(x-sx)<rand()*165?glint:'#eafff437')}
+ for(let j=0;j<9;j++){
+  let x=108+j*53+t*21,y=148+40*sin(j*1.7)+12*sin(j+t),w=9+14*rand(),h=w*(.36+.31*cos(t*3+j))
+  at(x,y,.27*sin(j),()=>path('M-'+w+' -'+h+'Q-5 -4 0 2Q6 -7 '+w+' -'+h+'Q5 1 0 7Q-9 -3 -'+w+' -'+h,ink))
+ }
+ function swell(k,y,shade,crest){
+  const wave=x=>y+(20+k*3)*sin(.011*x+1.5*t+.76*k)+9*cos(.033*x-.78*t+k)+5*cos(.057*x+.65*t)
+  const p=new Path2D('M-5 1090');for(let x=-5;x<=1090;x+=3)p.lineTo(x,wave(x));p.lineTo(1090,1090)
+  g.save();shadow(10,0,-5);path(p,shade);g.restore();path(p,crest,3)
+  for(let j=0;j<155;j++){const x=rand()*1140-30,yy=wave(x)
+   oval(x,yy+1,2+rand()*12,rand()*3,crest,-.2)
+   if(j%2)oval(x,yy-3-rand()*13,1.4,1.4,crest)
+   const d=rand()*64+8,q=new Path2D()
+   for(let k=0;k<40;k+=3)q.lineTo(x+k,wave(x+k)+d)
+   path(q,j%3?'#c3ffea52':'#fff6d99a',.6+rand()*1.5)
+  }
+ }
+ swell(0,775,sea,glint)
+ const second=t>=3.75,u=second?(t-3.75)/4.25:t/3.75
+ const cy=second?447-60*sin(u*PI)+857*(1-ease(.01,.64,u)):440-112*sin(u*PI)+790*pow(u,2.8)
+ let cx=second?276+308*ease(0,1,u):515+237*u
+ const angle=second?-.24-.72*(1-u):-.36+1.16*u
+ g.save();shadow(8,4,9)
+ if(locked())at(515,440,-.36,()=>mammal(0),.93)
+ else at(cx,cy,angle,()=>mammal(t),.93);g.restore()
+ for(let j=0;j<9;j++){
+  const z=(t-2.48-.067*j)/2.4
+  if(z<=0||z>=1)continue
+  g.save();g.globalAlpha=1-z
+  g.strokeStyle=glint;g.lineWidth=3;g.beginPath();g.ellipse(902,803+j*4,12+502*z,4+27*z,0,Math.PI,TAU);g.stroke();g.restore()
+ }
+ const impact=second?4.47:2.46,ix=second?454:928
+ for(let i=0;i<570;i++){
+  seed=(238312+i*573751)>>>0
+  let age=(t-impact-rand()*.64),dur=.37+rand()*.91
+  seed=(876125+i*541)>>>0
+  if(age<0||age>dur||locked())continue
+  const z=age/dur,dx=(rand()-.5)*(212+550*z),r=(1-z)*(1+rand()*7)
+  oval(ix+dx,825-4*z*(1-z)*dur*(44+rand()*154),r*.58,r*(1.3-z*.5),i%4?glint:'#56b6b4',dx*.003)
+ }
+ seed=117
+ swell(1,835,color('28888b','aa5363','1f6e85'),glint);swell(2,900,sea,milk);swell(3,949,ink,glint)
+ g.save()
+ g.fillStyle=milk;g.textAlign='center';g.font='bold 49px Georgia';g.letterSpacing='8px';g.fillText('WHALE  PASS',540,1034)
+ g.font='bold 18px Georgia';g.letterSpacing='3px';g.fillText('56° N',146,1025);g.fillText('12° W',933,1025)
+ line(220,1018,295,1018,milk,1);line(780,1018,851,1018,milk,1);g.restore()
+ g.strokeStyle=milk;g.lineWidth=28;g.strokeRect(0,0,W,H)
+ g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(15,15,W-30,H-30)
+}
+const marks=[["Day",0],["Sunset",3.75],["Moonrise",7.75]]
+let t=0,run=false,origin=0,frame=0
+function seek(v){t=Math.max(0,Math.min(D,v));draw(t);$('#time').value=t;$('#tc').textContent=t.toFixed(2)+' / '+D+' s';$('#phase').textContent=marks.filter(m=>t>=m[1]).at(-1)[0]}
+function toggle(on){run=on;cancelAnimationFrame(frame);$('#play').textContent=on?'Pause':t>=D?'Replay':'Play';if(on){if(t>=D)seek(0);origin=performance.now()-t*1000;frame=requestAnimationFrame(step)}}
+function step(ms){if(!run)return;seek((ms-origin)/1000);if(t>=D)toggle(false);else frame=requestAnimationFrame(step)}
+function download(c,n){const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=n+'.png';a.click()}
+for(const [n,v] of marks){let b=document.createElement('button');b.textContent=n;b.onclick=()=>{seek(v);toggle(false)};$('#marks').append(b)}
+$('#save').onclick=()=>{toggle(false);download(canvas,'whale-pass-'+Math.round(t*24))}
+$('#time').oninput=e=>{seek(Number(e.target.value));toggle(false)}
+$('#play').onclick=()=>toggle(!run)
+seek(0);toggle(!location.search.includes('still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script></html>
